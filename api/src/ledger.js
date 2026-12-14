@@ -153,3 +153,6 @@ export async function ledgerNets() {
   for (const row of rows) nets[row.asset] = BigInt(row.net).toString();
   return nets;
 }
+
+// Chaque ecriture du grand livre respecte l'equilibre debit = credit dans une transaction SQL.
+

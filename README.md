@@ -161,3 +161,10 @@ npm run build
 La CI (`.github/workflows/ci.yml`) lance le lint, les tests et le build des deux images sur les pull requests et sur `main`.
 
 DÃ©cisions : `docs/adr/`. Questions probables : `docs/faq.md`. API : `docs/openapi.yaml`.
+
+## Module Financier (Maxime)
+- **Montants en entiers** : stockage en centimes (EUR) et unités 1e-8 (BTC, ETH, SOL) via BIGINT.
+- **Grand livre en partie double** : équilibre débit = crédit garanti par transaction SQL.
+- **Ordres & Devis** : verrouillage des cours pendant 10 secondes avant exécution.
+- **Dépôt Stripe & Portefeuille** : crédit déclenché uniquement sur webhook Stripe signé.
+

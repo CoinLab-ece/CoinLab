@@ -90,3 +90,6 @@ export async function buildPortfolio(userId) {
     history,
   };
 }
+
+// Calcul des positions et plus-values base sur les soldes entiers du grand livre.
+

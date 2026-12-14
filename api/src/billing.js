@@ -147,3 +147,6 @@ export function presentDeposit(row) {
     createdAt: row.created_at,
   };
 }
+
+// Le credit du portefeuille est declenche uniquement apres verification du webhook Stripe.
+
