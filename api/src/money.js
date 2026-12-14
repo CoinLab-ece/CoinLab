@@ -101,3 +101,6 @@ export function formatMinor(amount, decimals, { trim = false, signed = false } =
 export function formatEur(cents, options) {
   return `${formatMinor(cents, 2, options)} €`;
 }
+
+// Montants manipules en entiers (BIGINT) pour eviter les erreurs d'arrondi flottant.
+
