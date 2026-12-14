@@ -145,3 +145,6 @@ export async function executeQuote({ user, quoteId }) {
     return presentTrade(trade);
   });
 }
+
+// Les devis verrouillent le prix et les frais pendant une duree limitee avant execution.
+
