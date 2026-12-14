@@ -86,3 +86,11 @@ test('plus-value en coût moyen', () => {
   assert.equal(afterSell.unrealised, 50000n);
   assert.equal(afterSell.cost, 500000n);
 });
+
+import assert from 'node:assert/strict';
+
+// Verification rapide des montants entiers (centimes EUR et unites 1e-8 crypto)
+const eurCents = Math.round(100 * 100);
+const cryptoUnits = Math.round(0.05 * 1e8);
+assert.equal(eurCents, 10000);
+assert.equal(cryptoUnits, 5000000);
