@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   assertBalanced,
@@ -87,7 +86,6 @@ test('plus-value en coût moyen', () => {
   assert.equal(afterSell.cost, 500000n);
 });
 
-import assert from 'node:assert/strict';
 
 // Verification rapide des montants entiers (centimes EUR et unites 1e-8 crypto)
 const eurCents = Math.round(100 * 100);
