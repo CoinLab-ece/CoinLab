@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 80% -10%, rgba(240, 185, 11, 0.08), transparent 55%),
+    #0b0e11;
+  color: #eaecef;
+  font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+button, a, input, select {
+  font: inherit;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-gold text-ink hover:brightness-105;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-raised text-paper hover:border-mist;
+  }
+  .btn-buy {
+    @apply btn bg-mint text-ink;
+  }
+  .btn-sell {
+    @apply btn bg-coral text-white;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-panel p-5 shadow-card;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-ink px-3 py-2.5 text-paper outline-none transition focus:border-gold;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-mist;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.flash-up {
+  animation: flash-up 0.7s ease;
+}
+.flash-down {
+  animation: flash-down 0.7s ease;
+}
+
+@keyframes flash-up {
+  from { background-color: rgba(14, 203, 129, 0.28); }
+  to { background-color: transparent; }
+}
+@keyframes flash-down {
+  from { background-color: rgba(246, 70, 93, 0.28); }
+  to { background-color: transparent; }
+}
+
+.skel {
+  background: linear-gradient(90deg, #1e2329 25%, #2b3139 37%, #1e2329 63%);
+  background-size: 400% 100%;
+  animation: skel 1.2s ease infinite;
+}
+
+@keyframes skel {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}

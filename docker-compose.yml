@@ -1,0 +1,95 @@
+name: coinlab
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: coinlab
+      POSTGRES_PASSWORD: coinlab
+      POSTGRES_DB: coinlab
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coinlab -d coinlab"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://coinlab:coinlab@db:5432/coinlab
+      PORT: "4000"
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      FEE_BPS: ${FEE_BPS:-100}
+      QUOTE_TTL_SECONDS: ${QUOTE_TTL_SECONDS:-10}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-${STRIPE_API_KEY:-}}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_WEBHOOK_SECRET_FILE: /secrets/stripe_webhook_secret
+      ALLOW_DEV_DEPOSIT: ${ALLOW_DEV_DEPOSIT:-true}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: noreply@coinlab.local
+      SEED: "true"
+      MARKET_POLL_MS: ${MARKET_POLL_MS:-15000}
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./api/src:/app/src
+      - ./api/migrations:/app/migrations
+      - stripe_secrets:/secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    command: ["node", "src/worker.js"]
+    environment:
+      DATABASE_URL: postgres://coinlab:coinlab@db:5432/coinlab
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: noreply@coinlab.local
+    volumes:
+      - ./api/src:/app/src
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+  # Sans clé sk_test_ dans .env, ce service s'arrête tout seul (code 0).
+  # Avec une clé, il écoute Stripe et écrit le secret whsec_ dans le volume partagé.
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-${STRIPE_API_KEY:-}}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-${STRIPE_API_KEY:-}}
+    volumes:
+      - ./docker/stripe-listen.sh:/stripe-listen.sh:ro
+      - stripe_secrets:/secrets
+    entrypoint: ["/bin/sh", "/stripe-listen.sh"]
+    depends_on:
+      - api
+    restart: on-failure
+
+volumes:
+  pgdata:
+  stripe_secrets:

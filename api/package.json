@@ -1,0 +1,36 @@
+{
+  "name": "coinlab-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "worker": "node src/worker.js",
+    "dev": "node --watch src/index.js",
+    "lint": "eslint src tests",
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "nodemailer": "^6.10.0",
+    "otplib": "^13.6.0",
+    "pg": "^8.13.3",
+    "qrcode": "^1.5.4",
+    "stripe": "^17.7.0",
+    "swagger-ui-express": "^5.0.1",
+    "ws": "^8.18.1",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "globals": "^16.0.0",
+    "supertest": "^7.1.0"
+  }
+}

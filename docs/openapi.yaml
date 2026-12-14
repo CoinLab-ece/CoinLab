@@ -1,0 +1,390 @@
+openapi: 3.0.3
+info:
+  title: CoinLab API
+  version: 1.0.0
+  description: |
+    API de la plateforme de simulation CoinLab.
+    Les montants sont des entiers en plus petite unité, envoyés en texte
+    (centimes d'euro, ou 1e-8 pour BTC, ETH et SOL).
+servers:
+  - url: http://localhost:8080
+  - url: http://localhost:4000
+tags:
+  - name: Auth
+  - name: Compte
+  - name: Marché
+  - name: Ordres
+  - name: Portefeuille
+  - name: Admin
+paths:
+  /api/health:
+    get:
+      summary: Santé de l'API et de la base
+      responses:
+        "200":
+          description: OK
+  /api/config:
+    get:
+      summary: Configuration publique (frais, Stripe, actifs)
+      responses:
+        "200":
+          description: Configuration
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Inscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, displayName]
+              properties:
+                email: { type: string }
+                password: { type: string }
+                displayName: { type: string }
+      responses:
+        "201":
+          description: Compte créé, cookie de session posé
+        "409":
+          description: Email déjà utilisé
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Connexion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Session ouverte, ou défi TOTP si le 2FA est actif
+  /api/auth/totp:
+    post:
+      tags: [Auth]
+      summary: Valider le code TOTP après le mot de passe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeToken, code]
+              properties:
+                challengeToken: { type: string }
+                code: { type: string, example: "123456" }
+      responses:
+        "200":
+          description: Session ouverte
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Déconnexion
+      responses:
+        "200":
+          description: Session supprimée
+  /api/me:
+    get:
+      tags: [Compte]
+      summary: Profil de l'utilisateur connecté
+      responses:
+        "200":
+          description: Profil
+        "401":
+          description: Non connecté
+  /api/totp/setup:
+    post:
+      tags: [Compte]
+      summary: Générer le secret TOTP et le QR code
+      responses:
+        "200":
+          description: Secret, URI otpauth et image
+  /api/totp/confirm:
+    post:
+      tags: [Compte]
+      summary: Activer le 2FA après un code valide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        "200":
+          description: 2FA actif
+  /api/kyc:
+    get:
+      tags: [Compte]
+      summary: Dernier dossier KYC
+      responses:
+        "200":
+          description: Statut
+    post:
+      tags: [Compte]
+      summary: Déposer un dossier KYC simulé
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KycForm"
+      responses:
+        "201":
+          description: Dossier en attente
+  /api/market/prices:
+    get:
+      tags: [Marché]
+      summary: Derniers cours en centimes d'euro
+      responses:
+        "200":
+          description: Cours BTC, ETH, SOL
+  /api/market/candles:
+    get:
+      tags: [Marché]
+      summary: Chandeliers
+      parameters:
+        - in: query
+          name: asset
+          schema: { type: string, enum: [BTC, ETH, SOL] }
+          required: true
+        - in: query
+          name: interval
+          schema: { type: string, enum: ["15m", "1h", "1d"] }
+      responses:
+        "200":
+          description: Série OHLC en centimes
+  /api/quotes:
+    post:
+      tags: [Ordres]
+      summary: Verrouiller un cours pendant 10 secondes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [side, asset, amount]
+              properties:
+                side: { type: string, enum: [buy, sell] }
+                asset: { type: string, enum: [BTC, ETH, SOL] }
+                amount:
+                  type: string
+                  description: Euros si achat, quantité crypto si vente. Texte, pas un nombre JSON.
+                  example: "100.00"
+      responses:
+        "201":
+          description: Devis avec frais et expiration
+  /api/orders:
+    post:
+      tags: [Ordres]
+      summary: Exécuter un devis encore valide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId]
+              properties:
+                quoteId: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Ordre passé
+        "409":
+          description: Devis expiré ou déjà utilisé
+  /api/portfolio:
+    get:
+      tags: [Portefeuille]
+      summary: Soldes, valeur, plus-values et historique
+      responses:
+        "200":
+          description: Portefeuille
+  /api/deposits/checkout:
+    post:
+      tags: [Portefeuille]
+      summary: Créer une session Stripe Checkout (mode test)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: string, example: "1000.00" }
+      responses:
+        "201":
+          description: URL de paiement
+  /api/deposits/dev:
+    post:
+      tags: [Portefeuille]
+      summary: Dépôt de démonstration, seulement si Stripe n'est pas configuré
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount: { type: string, example: "1000.00" }
+      responses:
+        "201":
+          description: Euros crédités
+        "403":
+          description: Stripe est configuré, ou le compte est gelé
+  /api/stripe/webhook:
+    post:
+      tags: [Portefeuille]
+      summary: Webhook Stripe signé
+      parameters:
+        - in: header
+          name: Stripe-Signature
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: Événement accepté
+        "400":
+          description: Signature invalide
+  /api/alerts:
+    get:
+      tags: [Portefeuille]
+      summary: Alertes de l'utilisateur
+      responses:
+        "200":
+          description: Liste
+    post:
+      tags: [Portefeuille]
+      summary: Créer une alerte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asset, direction, threshold]
+              properties:
+                asset: { type: string, enum: [BTC, ETH, SOL] }
+                direction: { type: string, enum: [above, below] }
+                threshold: { type: string, example: "80000.00" }
+      responses:
+        "201":
+          description: Alerte créée
+  /api/alerts/{id}:
+    delete:
+      tags: [Portefeuille]
+      summary: Supprimer une alerte non déclenchée
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Supprimée
+  /api/notifications:
+    get:
+      tags: [Portefeuille]
+      summary: Notifications in-app
+      responses:
+        "200":
+          description: Liste
+  /api/admin/users:
+    get:
+      tags: [Admin]
+      summary: Liste des utilisateurs
+      responses:
+        "200":
+          description: Utilisateurs
+  /api/admin/transactions:
+    get:
+      tags: [Admin]
+      summary: Dépôts et trades
+      responses:
+        "200":
+          description: Transactions
+  /api/admin/ledger:
+    get:
+      tags: [Admin]
+      summary: Vérifie que le grand livre est équilibré par actif
+      responses:
+        "200":
+          description: Sommes par actif
+  /api/admin/kyc/{userId}/approve:
+    post:
+      tags: [Admin]
+      summary: Valider le KYC
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Validé
+  /api/admin/kyc/{userId}/reject:
+    post:
+      tags: [Admin]
+      summary: Refuser le KYC
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Refusé
+  /api/admin/users/{id}/freeze:
+    post:
+      tags: [Admin]
+      summary: Geler un compte
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Gelé
+  /api/admin/users/{id}/unfreeze:
+    post:
+      tags: [Admin]
+      summary: Dégeler un compte
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Dégelé
+components:
+  schemas:
+    KycForm:
+      type: object
+      required: [firstName, lastName, birthDate, addressLine, postcode, city, country, docType, docNumber]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        birthDate: { type: string, example: "2000-01-15" }
+        addressLine: { type: string }
+        postcode: { type: string }
+        city: { type: string }
+        country: { type: string }
+        docType: { type: string, enum: [cni, passeport] }
+        docNumber: { type: string }

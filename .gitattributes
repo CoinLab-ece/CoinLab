@@ -1,0 +1,2 @@
+*.sh text eol=lf
+docker/stripe-listen.sh text eol=lf
